@@ -24,7 +24,7 @@ import { AuthService } from '../../core/auth.service';
             <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
               <label>
                 <span>Email</span>
-                <input formControlName="email" type="email" placeholder="admin@enrollment.test" />
+                <input formControlName="email" type="email" placeholder="you@example.com" />
                 <small class="error-text" *ngIf="shouldShowError('email', 'required')">Email is required.</small>
                 <small class="error-text" *ngIf="shouldShowError('email', 'email')">Enter a valid email address.</small>
               </label>
@@ -56,12 +56,7 @@ import { AuthService } from '../../core/auth.service';
                 {{ isSubmitting() ? 'Signing in...' : 'Sign In' }}
               </button>
             </form>
-
-            <div class="demo-hint">
-              <strong>Demo admin</strong>
-              <span>Email: admin@enrollment.test</span>
-              <span>Password: Admin@12345</span>
-            </div>
+            <p class="login-note">Sign in with an account that already exists in the API database.</p>
           </div>
         </section>
       </div>
@@ -253,7 +248,7 @@ import { AuthService } from '../../core/auth.service';
     }
 
     .feedback.error,
-    .demo-hint {
+    .login-note {
       padding: 0.9rem 1rem;
       border-radius: 18px;
     }
@@ -271,13 +266,12 @@ import { AuthService } from '../../core/auth.service';
       font-weight: 600;
     }
 
-    .demo-hint {
-      display: grid;
-      gap: 0.3rem;
+    .login-note {
       margin-top: 1.25rem;
       background: rgba(127, 224, 255, 0.12);
       border: 1px solid rgba(80, 195, 236, 0.22);
       color: #204663;
+      line-height: 1.5;
     }
 
     @keyframes riseIn {

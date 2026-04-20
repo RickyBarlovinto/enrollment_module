@@ -108,6 +108,44 @@ export interface Student {
   course?: Course | null;
 }
 
+export interface StudentAcademicRecord {
+  subject_id: number;
+  subject_code?: string | null;
+  subject_name?: string | null;
+  units?: number | null;
+  grade?: string | null;
+  status: 'passed' | 'failed' | 'inc' | 'credited' | 'not_credited';
+}
+
+export interface StudentProfile {
+  id: number;
+  student_number: string;
+  name: string;
+  email: string;
+  student_type: 'new' | 'old' | 'transferee';
+  year_level: number;
+  course: {
+    id?: number | null;
+    name?: string | null;
+  } | null;
+  basic_info: {
+    gender?: string | null;
+    birthdate?: string | null;
+    address?: string | null;
+    contact_number?: string | null;
+  };
+  academic_summary: {
+    completed_count: number;
+    failed_count: number;
+    inc_count: number;
+  };
+  academic_records: {
+    completed_subjects: StudentAcademicRecord[];
+    failed_subjects: StudentAcademicRecord[];
+    inc_subjects: StudentAcademicRecord[];
+  };
+}
+
 export interface Course {
   id: number;
   student_id?: number | null;
@@ -193,6 +231,7 @@ export interface ReportsOverview {
   subjects: Subject[];
   sections: Section[];
   latest_enrollments: Enrollment[];
+  finalized_enrollments?: Enrollment[];
   class_lists: Section[];
   subject_assignments: Enrollment[];
   credited_subjects: Array<{
@@ -202,6 +241,37 @@ export interface ReportsOverview {
     subject?: Subject | null;
   }>;
   registrar_records: RegistrarRecord[];
+  student_evaluation_report: Array<{
+    student_id: string;
+    student_name: string;
+    course?: string | null;
+    student_type: string;
+    year_level?: number | null;
+    units: number;
+    status: string;
+    evaluated: boolean;
+  }>;
+  evaluation_report: Array<{
+    student_id: string;
+    student_name: string;
+    course?: string | null;
+    student_type: string;
+    status: string;
+    total_subjects_evaluated: number;
+    eligible_subjects: number;
+    failed_subjects: number;
+    inc_subjects: number;
+    credited_subjects: number;
+  }>;
+  enrollment_report: Array<{
+    enrollment_id: number;
+    student_id?: string | null;
+    student_name?: string | null;
+    course?: string | null;
+    total_units: number;
+    date_enrolled?: string | null;
+    status: string;
+  }>;
 }
 
 export interface SubjectPlanItem {
@@ -212,7 +282,7 @@ export interface SubjectPlanItem {
   year_level: number;
   semester: 'First Semester' | 'Second Semester' | 'Summer';
   checked: boolean;
-  status: 'credited' | 'pending' | 'not_credited';
+  status: 'credited' | 'selected' | 'not_credited' | 'dropped';
   section_id?: number | null;
   room?: string | null;
   can_enroll?: boolean;
@@ -236,7 +306,106 @@ export interface SubjectPlanResponse {
   school_year: string;
   enrollment?: Enrollment | null;
   total_units?: number;
+  locked?: boolean;
   subjects: SubjectPlanItem[];
+}
+
+export interface EvaluatedSection {
+  section_id: number;
+  section_code: string;
+  room?: string | null;
+  schedules: Array<{
+    day: string;
+    start_time: string;
+    end_time: string;
+    room?: string | null;
+  }>;
+}
+
+export interface SubjectEvaluationItem {
+  subject_id: number;
+  subject_code: string;
+  subject_name: string;
+  units: number;
+  prerequisite_status: 'met' | 'not met';
+  evaluation_status: 'eligible' | 'failed' | 'inc' | 'credited' | 'not_credited';
+  can_be_assigned: boolean;
+  is_selected: boolean;
+  missing_prerequisites: Array<{
+    subject_id: number;
+    subject_code: string;
+    subject_name: string;
+  }>;
+  available_sections: EvaluatedSection[];
+  selected_section_id?: number | null;
+}
+
+export interface SubjectEvaluationResponse {
+  student: {
+    id: number;
+    student_number: string;
+    name: string;
+    student_type: 'new' | 'old' | 'transferee';
+    course?: string | null;
+    year_level: number;
+  };
+  semester: 'First Semester' | 'Second Semester' | 'Summer';
+  school_year: string;
+  subjects: SubjectEvaluationItem[];
+}
+
+export interface EnrollmentWorkflowSubject {
+  subject_id: number;
+  subject_code?: string | null;
+  subject_name?: string | null;
+  units: number;
+  status: string;
+  section_id?: number | null;
+  schedule?: Array<{
+    day: string;
+    start_time: string;
+    end_time: string;
+    room?: string | null;
+  }>;
+}
+
+export interface EnrollmentWorkflowResult {
+  enrollment_id: number | null;
+  student: {
+    id: number;
+    student_number: string;
+    name: string;
+    student_type: 'new' | 'old' | 'transferee';
+    course?: string | null;
+    year_level: number;
+  };
+  semester: string;
+  school_year: string;
+  total_units: number;
+  status: 'valid' | 'warning' | 'invalid';
+  is_locked: boolean;
+  subjects: EnrollmentWorkflowSubject[];
+  issues: string[];
+  warnings: string[];
+}
+
+export interface EnrollmentValidationResponse {
+  valid: boolean;
+  issues: string[];
+  selected_subjects: number;
+  blocked_subjects: Array<{
+    subject_id: number;
+    subject_code: string;
+    subject_name: string;
+  }>;
+}
+
+export interface EnrollmentUnitsResponse {
+  total_units: number;
+  valid: boolean;
+  minimum_units: number;
+  maximum_units: number;
+  message: string;
 }
 
 export interface RegistrarRecord {

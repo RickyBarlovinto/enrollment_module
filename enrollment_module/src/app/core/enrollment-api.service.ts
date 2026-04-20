@@ -8,15 +8,20 @@ import {
   Course,
   DashboardStats,
   Enrollment,
-  EnrollmentSubject,
+  Student,
+  StudentProfile,
+  SubjectEvaluationResponse,
+  EnrollmentWorkflowResult,
+  EnrollmentUnitsResponse,
+  EnrollmentValidationResponse,
   PaginatedData,
   RegistrarRecord,
   ReportsOverview,
   Schedule,
   Section,
-  Student,
-  Subject,
   SubjectPlanResponse,
+  Subject,
+  EnrollmentSubject,
 } from './models';
 
 @Injectable({ providedIn: 'root' })
@@ -76,6 +81,81 @@ export class EnrollmentApiService {
         })
         .pipe(map((response) => response.data.data)),
     );
+  }
+
+  getStudent(id: number): Observable<StudentProfile> {
+    return this.http
+      .get<ApiResponse<StudentProfile>>(`${API_BASE_URL}/students/${id}`)
+      .pipe(map((response) => response.data));
+  }
+
+  getSubjectEvaluation(
+    studentId: number,
+    params?: {
+      course_id?: number | null;
+      year_level?: number | null;
+      semester?: string | null;
+      school_year?: string | null;
+    },
+  ): Observable<SubjectEvaluationResponse> {
+    return this.http
+      .get<ApiResponse<SubjectEvaluationResponse>>(`${API_BASE_URL}/subjects/evaluate/${studentId}`, {
+        params: {
+          ...(params?.course_id ? { course_id: params.course_id } : {}),
+          ...(params?.year_level ? { year_level: params.year_level } : {}),
+          ...(params?.semester ? { semester: params.semester } : {}),
+          ...(params?.school_year ? { school_year: params.school_year } : {}),
+        },
+      })
+      .pipe(map((response) => response.data));
+  }
+
+  assignSubjects(payload: {
+    student_id: number;
+    subject_ids: number[];
+    course_id?: number | null;
+    year_level?: number | null;
+    semester?: string | null;
+    school_year?: string | null;
+  }): Observable<EnrollmentWorkflowResult> {
+    return this.http
+      .post<ApiResponse<EnrollmentWorkflowResult>>(`${API_BASE_URL}/subjects/assign`, payload)
+      .pipe(map((response) => response.data));
+  }
+
+  summarizeEnrollment(payload: {
+    student_id: number;
+    selected_subjects: Array<{ subject_id: number; section_id?: number | null }>;
+    course_id?: number | null;
+    year_level?: number | null;
+    semester?: string | null;
+    school_year?: string | null;
+  }): Observable<EnrollmentWorkflowResult> {
+    return this.http
+      .post<ApiResponse<EnrollmentWorkflowResult>>(`${API_BASE_URL}/enrollment/summary`, payload)
+      .pipe(map((response) => response.data));
+  }
+
+  confirmEnrollment(payload: {
+    student_id: number;
+    selected_subjects: Array<{ subject_id: number; section_id?: number | null }>;
+    course_id?: number | null;
+    year_level?: number | null;
+    semester?: string | null;
+    school_year?: string | null;
+  }): Observable<EnrollmentWorkflowResult> {
+    return this.http
+      .post<ApiResponse<EnrollmentWorkflowResult>>(`${API_BASE_URL}/enrollment/confirm`, payload)
+      .pipe(
+        map((response) => response.data),
+        this.invalidateOnSuccess(
+          EnrollmentApiService.cacheKeys.enrollments,
+          EnrollmentApiService.cacheKeys.students,
+          EnrollmentApiService.cacheKeys.dashboardStats,
+          EnrollmentApiService.cacheKeys.reportsOverview,
+          EnrollmentApiService.cacheKeys.printableReports,
+        ),
+      );
   }
 
   createStudent(payload: Record<string, unknown>): Observable<Student> {
@@ -178,6 +258,24 @@ export class EnrollmentApiService {
         .get<ApiResponse<Subject[]>>(`${API_BASE_URL}/subjects`)
         .pipe(map((response) => response.data)),
     );
+  }
+
+  getAvailableSubjects(params: {
+    course_id?: number | null;
+    yearLevel?: number | null;
+    semester?: string | null;
+    search?: string | null;
+  }): Observable<Subject[]> {
+    return this.http
+      .get<ApiResponse<Subject[]>>(`${API_BASE_URL}/subjects`, {
+        params: {
+          ...(params.course_id ? { course_id: params.course_id } : {}),
+          ...(params.yearLevel ? { yearLevel: params.yearLevel } : {}),
+          ...(params.semester ? { semester: params.semester } : {}),
+          ...(params.search ? { search: params.search } : {}),
+        },
+      })
+      .pipe(map((response) => response.data));
   }
 
   createSubject(payload: Record<string, unknown>): Observable<Subject> {
@@ -330,6 +428,7 @@ export class EnrollmentApiService {
       course_id?: number | null;
       year_level?: number | null;
       enrollment_status?: string;
+      student_id?: number;
       assignments: Array<{
         subject_id: number;
         checked: boolean;
@@ -396,6 +495,240 @@ export class EnrollmentApiService {
     );
   }
 
+  saveEnrollmentDraft(payload: {
+    student_id: number;
+    semester: string;
+    school_year: string;
+    course_id?: number | null;
+    year_level?: number | null;
+    assignments: Array<{
+      subject_id: number;
+      checked: boolean;
+      status: string;
+      section_id?: number | null;
+      room?: string | null;
+    }>;
+  }): Observable<Enrollment> {
+    return this.http
+      .post<ApiResponse<Enrollment>>(`${API_BASE_URL}/enrollment/draft`, payload)
+      .pipe(
+        map((response) => response.data),
+        this.invalidateOnSuccess(
+          EnrollmentApiService.cacheKeys.enrollments,
+          EnrollmentApiService.cacheKeys.students,
+          EnrollmentApiService.cacheKeys.dashboardStats,
+          EnrollmentApiService.cacheKeys.reportsOverview,
+          EnrollmentApiService.cacheKeys.printableReports,
+        ),
+      );
+  }
+
+  addEnrollmentSubject(
+    studentId: number,
+    payload: {
+      subject_id: number;
+      section_id?: number | null;
+      semester: string;
+      school_year: string;
+      course_id?: number | null;
+      year_level?: number | null;
+    },
+  ): Observable<Enrollment> {
+    return this.http
+      .post<ApiResponse<Enrollment>>(`${API_BASE_URL}/enrollment/${studentId}/add-subject`, payload)
+      .pipe(
+        map((response) => response.data),
+        this.invalidateOnSuccess(
+          EnrollmentApiService.cacheKeys.enrollments,
+          EnrollmentApiService.cacheKeys.students,
+          EnrollmentApiService.cacheKeys.dashboardStats,
+          EnrollmentApiService.cacheKeys.reportsOverview,
+          EnrollmentApiService.cacheKeys.printableReports,
+        ),
+      );
+  }
+
+  dropEnrollmentSubject(
+    studentId: number,
+    subjectId: number,
+    params: {
+      semester: string;
+      school_year: string;
+      course_id?: number | null;
+      year_level?: number | null;
+    },
+  ): Observable<Enrollment> {
+    return this.http
+      .delete<ApiResponse<Enrollment>>(`${API_BASE_URL}/enrollment/${studentId}/drop-subject/${subjectId}`, {
+        body: params,
+      })
+      .pipe(
+        map((response) => response.data),
+        this.invalidateOnSuccess(
+          EnrollmentApiService.cacheKeys.enrollments,
+          EnrollmentApiService.cacheKeys.students,
+          EnrollmentApiService.cacheKeys.dashboardStats,
+          EnrollmentApiService.cacheKeys.reportsOverview,
+          EnrollmentApiService.cacheKeys.printableReports,
+        ),
+      );
+  }
+
+  validateEnrollmentSelection(
+    studentId: number,
+    params: {
+      semester: string;
+      school_year: string;
+      course_id?: number | null;
+      year_level?: number | null;
+    },
+  ): Observable<EnrollmentValidationResponse> {
+    return this.http
+      .get<ApiResponse<EnrollmentValidationResponse>>(`${API_BASE_URL}/enrollment/${studentId}/validate`, {
+        params: {
+          semester: params.semester,
+          school_year: params.school_year,
+          ...(params.course_id ? { course_id: params.course_id } : {}),
+          ...(params.year_level ? { year_level: params.year_level } : {}),
+        },
+      })
+      .pipe(map((response) => response.data));
+  }
+
+  computeEnrollmentUnits(
+    studentId: number,
+    params: {
+      semester: string;
+      school_year: string;
+      course_id?: number | null;
+      year_level?: number | null;
+    },
+  ): Observable<EnrollmentUnitsResponse> {
+    return this.http
+      .get<ApiResponse<EnrollmentUnitsResponse>>(`${API_BASE_URL}/enrollment/${studentId}/units`, {
+        params: {
+          semester: params.semester,
+          school_year: params.school_year,
+          ...(params.course_id ? { course_id: params.course_id } : {}),
+          ...(params.year_level ? { year_level: params.year_level } : {}),
+        },
+      })
+      .pipe(map((response) => response.data));
+  }
+
+  updateEnrollmentChecklist(payload: {
+    enrollment_id: number;
+    student_id: number;
+    semester: string;
+    school_year: string;
+    course_id?: number | null;
+    year_level?: number | null;
+    assignments: Array<{
+      subject_id: number;
+      checked: boolean;
+      status: string;
+      section_id?: number | null;
+      room?: string | null;
+    }>;
+  }): Observable<Enrollment> {
+    return this.http
+      .put<ApiResponse<Enrollment>>(`${API_BASE_URL}/enrollment/update`, payload)
+      .pipe(
+        map((response) => response.data),
+        this.invalidateOnSuccess(
+          EnrollmentApiService.cacheKeys.enrollments,
+          EnrollmentApiService.cacheKeys.students,
+          EnrollmentApiService.cacheKeys.dashboardStats,
+          EnrollmentApiService.cacheKeys.reportsOverview,
+          EnrollmentApiService.cacheKeys.printableReports,
+        ),
+      );
+  }
+
+  dropAllEnrollmentSubjects(payload: {
+    student_id: number;
+    semester: string;
+    school_year: string;
+    course_id?: number | null;
+    year_level?: number | null;
+    assignments: Array<{
+      subject_id: number;
+      checked: boolean;
+      status: string;
+      section_id?: number | null;
+      room?: string | null;
+    }>;
+  }): Observable<Enrollment> {
+    return this.http
+      .post<ApiResponse<Enrollment>>(`${API_BASE_URL}/enrollment/drop-all`, payload)
+      .pipe(
+        map((response) => response.data),
+        this.invalidateOnSuccess(
+          EnrollmentApiService.cacheKeys.enrollments,
+          EnrollmentApiService.cacheKeys.students,
+          EnrollmentApiService.cacheKeys.dashboardStats,
+          EnrollmentApiService.cacheKeys.reportsOverview,
+          EnrollmentApiService.cacheKeys.printableReports,
+        ),
+      );
+  }
+
+  finalizeEnrollment(payload: {
+    student_id: number;
+    semester: string;
+    school_year: string;
+    course_id?: number | null;
+    year_level?: number | null;
+    assignments: Array<{
+      subject_id: number;
+      checked: boolean;
+      status: string;
+      section_id?: number | null;
+      room?: string | null;
+    }>;
+  }): Observable<Enrollment> {
+    return this.http
+      .post<ApiResponse<Enrollment>>(`${API_BASE_URL}/enrollment/finalize`, payload)
+      .pipe(
+        map((response) => response.data),
+        this.invalidateOnSuccess(
+          EnrollmentApiService.cacheKeys.enrollments,
+          EnrollmentApiService.cacheKeys.students,
+          EnrollmentApiService.cacheKeys.dashboardStats,
+          EnrollmentApiService.cacheKeys.reportsOverview,
+          EnrollmentApiService.cacheKeys.printableReports,
+        ),
+      );
+  }
+
+  finalizeStudentEnrollment(studentId: number, payload: {
+    student_id: number;
+    semester: string;
+    school_year: string;
+    course_id?: number | null;
+    year_level?: number | null;
+    assignments: Array<{
+      subject_id: number;
+      checked: boolean;
+      status: string;
+      section_id?: number | null;
+      room?: string | null;
+    }>;
+  }): Observable<Enrollment> {
+    return this.http
+      .post<ApiResponse<Enrollment>>(`${API_BASE_URL}/enrollment/${studentId}/finalize`, payload)
+      .pipe(
+        map((response) => response.data),
+        this.invalidateOnSuccess(
+          EnrollmentApiService.cacheKeys.enrollments,
+          EnrollmentApiService.cacheKeys.students,
+          EnrollmentApiService.cacheKeys.dashboardStats,
+          EnrollmentApiService.cacheKeys.reportsOverview,
+          EnrollmentApiService.cacheKeys.printableReports,
+        ),
+      );
+  }
+
   assignSubjectToEnrollment(
     enrollmentId: number,
     payload: { subject_id: number; section_id: number; status?: string },
@@ -443,7 +776,7 @@ export class EnrollmentApiService {
 
   sendEnrollmentToRegistrar(enrollmentId: number, payload?: { status?: string; review_status?: string; remarks?: string }): Observable<RegistrarRecord> {
     return this.http
-      .post<ApiResponse<RegistrarRecord>>(`${API_BASE_URL}/registrar/enroll`, {
+      .post<ApiResponse<RegistrarRecord>>(`${API_BASE_URL}/enrollment/send-registrar`, {
         enrollment_id: enrollmentId,
         ...payload,
       })

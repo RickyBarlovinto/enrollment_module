@@ -2,13 +2,13 @@ import { Routes } from '@angular/router';
 
 import { authGuard, guestGuard } from './core/auth.guards';
 import { Shell } from './layout/shell/shell';
-import { CoursesPage } from './pages/courses-page/courses-page';
 import { DashboardPage } from './pages/dashboard-page/dashboard-page';
+import { EvaluationSummaryPage } from './pages/evaluation-summary-page/evaluation-summary-page';
 import { LandingPage } from './pages/landing-page/landing-page';
 import { LoginPage } from './pages/login-page/login-page';
 import { ReportsPage } from './pages/reports-page/reports-page';
-import { StudentsPage } from './pages/students-page/students-page';
-import { SubjectsPage } from './pages/subjects-page/subjects-page';
+import { StudentEvaluationPage } from './pages/student-evaluation-page/student-evaluation-page';
+import { SubjectEvaluationPage } from './pages/subject-evaluation-page/subject-evaluation-page';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', component: LandingPage },
@@ -20,9 +20,11 @@ export const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
       { path: 'dashboard', component: DashboardPage },
-      { path: 'students', component: StudentsPage },
-      { path: 'courses', component: CoursesPage },
-      { path: 'subjects', component: SubjectsPage },
+      { path: 'students', component: StudentEvaluationPage },
+      { path: 'subjects', component: SubjectEvaluationPage },
+      { path: 'summary', component: EvaluationSummaryPage },
+      { path: 'enrollment', redirectTo: 'students', pathMatch: 'full' },
+      { path: 'courses', redirectTo: 'students', pathMatch: 'full' },
       { path: 'reports', component: ReportsPage },
     ],
   },

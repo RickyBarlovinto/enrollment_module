@@ -47,7 +47,7 @@ import { ConfirmationDialogComponent } from '../../shared/confirmation-dialog.co
         <header class="topbar">
           <div class="topbar-copy">
             <p class="eyebrow">ACES Tagum College Inc</p>
-            <h1>Enrollment Review, Subject Loading, and Student Processing</h1>
+            <h1>Student Evaluation, Subject Loading, and Enrollment Summary</h1>
           </div>
           <div class="topbar-actions">
             <div class="profile-chip" *ngIf="currentUser() as user">
@@ -76,11 +76,8 @@ import { ConfirmationDialogComponent } from '../../shared/confirmation-dialog.co
 
     .shell {
       position: relative;
-      display: grid;
-      grid-template-columns: 280px 1fr;
       min-height: 100vh;
-      transition: grid-template-columns 220ms ease;
-      overflow: hidden;
+      overflow-x: hidden;
     }
 
     .shell::before {
@@ -105,20 +102,27 @@ import { ConfirmationDialogComponent } from '../../shared/confirmation-dialog.co
     }
 
     .shell.shell-collapsed {
-      grid-template-columns: 96px 1fr;
     }
 
     .sidebar {
-      position: relative;
+      position: fixed;
+      inset: 0 auto 0 0;
+      width: 280px;
       z-index: 1;
       display: flex;
       flex-direction: column;
       gap: 1.25rem;
       padding: 1.5rem 1rem;
+      overflow-y: auto;
       background: linear-gradient(180deg, rgba(10, 38, 61, 0.96) 0%, rgba(22, 78, 106, 0.94) 100%);
       backdrop-filter: blur(18px);
       color: #effaff;
       box-shadow: 22px 0 46px rgba(23, 87, 127, 0.24);
+      transition: width 220ms ease;
+    }
+
+    .shell.shell-collapsed .sidebar {
+      width: 96px;
     }
 
     .brand {
@@ -239,6 +243,13 @@ import { ConfirmationDialogComponent } from '../../shared/confirmation-dialog.co
       flex-direction: column;
       padding: 1.5rem;
       gap: 1.25rem;
+      margin-left: 280px;
+      transition: margin-left 220ms ease;
+      min-height: 100vh;
+    }
+
+    .shell.shell-collapsed .content-area {
+      margin-left: 96px;
     }
 
     .topbar,
@@ -324,13 +335,18 @@ import { ConfirmationDialogComponent } from '../../shared/confirmation-dialog.co
     @media (max-width: 960px) {
       .shell,
       .shell.shell-collapsed {
-        grid-template-columns: 1fr;
       }
 
       .sidebar {
-        position: sticky;
+        position: static;
+        width: auto;
         top: 0;
         z-index: 5;
+      }
+
+      .content-area,
+      .shell.shell-collapsed .content-area {
+        margin-left: 0;
       }
 
       .topbar {
@@ -353,9 +369,9 @@ export class Shell {
   protected readonly currentUser = computed(() => this.authService.session()?.user ?? null);
   protected readonly menuItems = [
     { route: '/dashboard', label: 'Dashboard', icon: '/icons/dashboard.png' },
-    { route: '/students', label: 'Enrollment', icon: '/icons/student.png' },
-    { route: '/courses', label: 'Billing', icon: '/icons/course.png' },
-    { route: '/subjects', label: 'Subjects', icon: '/icons/subjects.png' },
+    { route: '/students', label: 'Student Evaluation', icon: '/icons/enrollment.png' },
+    { route: '/subjects', label: 'Subject Evaluation', icon: '/icons/subjects.png' },
+    { route: '/summary', label: 'Enrollment Summary', icon: '/icons/report.png' },
     { route: '/reports', label: 'Reports', icon: '/icons/report.png' },
   ];
 
