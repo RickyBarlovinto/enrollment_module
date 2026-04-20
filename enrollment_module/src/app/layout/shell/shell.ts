@@ -408,13 +408,20 @@ import { ConfirmationDialogComponent } from '../../shared/confirmation-dialog.co
       }
 
       .topbar {
+        display: grid;
+        grid-template-columns: auto 1fr;
         align-items: flex-start;
-        flex-wrap: wrap;
         padding: 1.15rem;
       }
 
       .mobile-menu-button {
         display: inline-flex;
+        grid-column: 1;
+        grid-row: 1;
+        align-self: start;
+        flex-shrink: 0;
+        position: relative;
+        z-index: 2;
       }
 
       .menu {
@@ -427,7 +434,13 @@ import { ConfirmationDialogComponent } from '../../shared/confirmation-dialog.co
       }
 
       .topbar-copy {
-        flex: 1 1 100%;
+        grid-column: 1 / -1;
+        grid-row: 2;
+      }
+
+      .topbar-actions {
+        grid-column: 1 / -1;
+        grid-row: 3;
       }
     }
 
