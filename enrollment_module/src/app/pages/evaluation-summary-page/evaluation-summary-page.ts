@@ -210,14 +210,15 @@ export class EvaluationSummaryPage {
   }
 
   protected async openSummary(student: Student): Promise<void> {
+    const latestEnrollment = this.latestEnrollmentForStudent(student.id);
     this.selectedStudent.set(student);
     this.summaryOpen.set(true);
     this.modalLoadingMessage.set('Opening enrollment summary...');
     this.reviewForm.patchValue({
       course_id: student.course_id ?? null,
       year_level: student.year_level ?? 1,
-      semester: this.normalizeSemester(this.currentEnrollmentForStudent(student.id)?.semester),
-      school_year: this.currentEnrollmentForStudent(student.id)?.school_year ?? '2026-2027',
+      semester: this.normalizeSemester(latestEnrollment?.semester),
+      school_year: latestEnrollment?.school_year ?? '2026-2027',
     });
     await this.reloadSummary();
   }
@@ -376,6 +377,7 @@ export class EvaluationSummaryPage {
         checked: item.checked,
         status: item.status,
         section_id: item.status === 'selected' ? item.section_id ?? null : null,
+        term: item.status === 'selected' ? item.term ?? null : null,
         room: item.room ?? null,
       })),
     };
@@ -390,6 +392,12 @@ export class EvaluationSummaryPage {
         enrollment.student_id === studentId
         && (!semester || enrollment.semester === semester)
         && (!schoolYear || enrollment.school_year === schoolYear))
+      .sort((a, b) => b.id - a.id)[0] ?? null;
+  }
+
+  private latestEnrollmentForStudent(studentId: number | null | undefined): Enrollment | null {
+    return this.enrollments()
+      .filter((enrollment) => enrollment.student_id === studentId)
       .sort((a, b) => b.id - a.id)[0] ?? null;
   }
 

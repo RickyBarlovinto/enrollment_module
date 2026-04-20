@@ -138,6 +138,7 @@ export interface StudentProfile {
     completed_count: number;
     failed_count: number;
     inc_count: number;
+    dropped_count: number;
   };
   academic_records: {
     completed_subjects: StudentAcademicRecord[];
@@ -284,6 +285,7 @@ export interface SubjectPlanItem {
   checked: boolean;
   status: 'credited' | 'selected' | 'not_credited' | 'dropped';
   section_id?: number | null;
+  term?: '1st Term' | '2nd Term' | null;
   room?: string | null;
   can_enroll?: boolean;
   missing_prerequisites?: Array<{

@@ -197,6 +197,7 @@ import {
                     <th>Section</th>
                     <th>Credits</th>
                     <th>Status</th>
+                    <th>Term</th>
                     <th>Validity</th>
                   </tr>
                 </thead>
@@ -235,6 +236,17 @@ import {
                         <option value="selected">Enrolled</option>
                         <option value="not_credited">Not Credited</option>
                         <option value="dropped">Dropped</option>
+                      </select>
+                    </td>
+                    <td>
+                      <select
+                        [value]="item.term ?? ''"
+                        [disabled]="isLocked() || item.status !== 'selected'"
+                        (change)="setTerm(item, $any($event.target).value)"
+                      >
+                        <option value="">Select term</option>
+                        <option value="1st Term">1st Term</option>
+                        <option value="2nd Term">2nd Term</option>
                       </select>
                     </td>
                     <td>
@@ -471,13 +483,14 @@ export class EnrollmentPage {
   }
 
   protected reviewStudent(student: Student): void {
+    const latestEnrollment = this.latestEnrollmentForStudent(student.id);
     this.selectedStudentId.set(student.id);
     this.searchForm.patchValue({ selectedStudentId: student.id }, { emitEvent: false });
     this.reviewForm.patchValue({
       course_id: student.course_id ?? null,
       year_level: student.year_level ?? 1,
-      semester: this.normalizeSemester(this.currentEnrollmentForStudent(student.id)?.semester),
-      school_year: this.currentEnrollmentForStudent(student.id)?.school_year ?? '2026-2027',
+      semester: this.normalizeSemester(latestEnrollment?.semester),
+      school_year: latestEnrollment?.school_year ?? '2026-2027',
     });
     void this.reloadChecklist();
   }
@@ -514,9 +527,13 @@ export class EnrollmentPage {
     item.status = checked ? 'selected' : 'not_credited';
     if (!checked) {
       item.section_id = null;
+      item.term = null;
     }
     if (checked && !item.section_id && item.available_sections.length === 1) {
       item.section_id = item.available_sections[0].id;
+    }
+    if (checked && !item.term) {
+      item.term = '1st Term';
     }
     this.refreshLocalValidationState();
   }
@@ -531,7 +548,15 @@ export class EnrollmentPage {
 
     if (status !== 'selected') {
       item.section_id = null;
+      item.term = null;
+    } else if (!item.term) {
+      item.term = '1st Term';
     }
+    this.refreshLocalValidationState();
+  }
+
+  protected setTerm(item: SubjectPlanItem, value: string): void {
+    item.term = (value || null) as SubjectPlanItem['term'];
     this.refreshLocalValidationState();
   }
 
@@ -549,6 +574,9 @@ export class EnrollmentPage {
       item.status = 'selected';
       if (!item.section_id && item.available_sections.length === 1) {
         item.section_id = item.available_sections[0].id;
+      }
+      if (!item.term) {
+        item.term = '1st Term';
       }
     });
 
@@ -809,6 +837,7 @@ export class EnrollmentPage {
         checked: item.checked,
         status: item.status,
         section_id: item.status === 'selected' ? item.section_id ?? null : null,
+        term: item.status === 'selected' ? item.term ?? null : null,
         room: item.room ?? null,
       })),
     };
@@ -854,6 +883,12 @@ export class EnrollmentPage {
         enrollment.student_id === studentId
         && (!semester || enrollment.semester === semester)
         && (!schoolYear || enrollment.school_year === schoolYear))
+      .sort((a, b) => b.id - a.id)[0] ?? null;
+  }
+
+  private latestEnrollmentForStudent(studentId: number | null | undefined): Enrollment | null {
+    return this.enrollments
+      .filter((enrollment) => enrollment.student_id === studentId)
       .sort((a, b) => b.id - a.id)[0] ?? this.enrollmentForStudent(studentId);
   }
 
@@ -904,6 +939,10 @@ export class EnrollmentPage {
 
       if (item.status === 'selected' && !item.section_id) {
         issues.push(`Assign a section for ${item.subject_code} before finalizing enrollment.`);
+      }
+
+      if (item.status === 'selected' && !item.term) {
+        issues.push(`Assign a term for ${item.subject_code} before finalizing enrollment.`);
       }
     });
 

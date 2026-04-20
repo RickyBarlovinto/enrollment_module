@@ -119,6 +119,7 @@ import { SubjectChecklistModalComponent } from '../../modals/subject-checklist-m
         (toggleSubject)="toggleSubject($event.item, $event.checked)"
         (setStatus)="setStatus($event.item, $event.status)"
         (setSection)="setSection($event.item, $event.value)"
+        (setTerm)="setTerm($event.item, $event.value)"
       />
     </section>
   `,
@@ -216,14 +217,15 @@ export class SubjectEvaluationPage {
   }
 
   protected async openChecklist(student: Student): Promise<void> {
+    const latestEnrollment = this.latestEnrollmentForStudent(student.id);
     this.selectedStudent.set(student);
     this.checklistOpen.set(true);
     this.modalLoadingMessage.set('Loading subject checklist...');
     this.reviewForm.patchValue({
       course_id: student.course_id ?? null,
       year_level: student.year_level ?? 1,
-      semester: this.normalizeSemester(this.currentEnrollmentForStudent(student.id)?.semester),
-      school_year: this.currentEnrollmentForStudent(student.id)?.school_year ?? '2026-2027',
+      semester: this.normalizeSemester(latestEnrollment?.semester),
+      school_year: latestEnrollment?.school_year ?? '2026-2027',
     });
     await this.reloadChecklist();
   }
@@ -270,9 +272,13 @@ export class SubjectEvaluationPage {
     item.status = checked ? 'selected' : 'not_credited';
     if (!checked) {
       item.section_id = null;
+      item.term = null;
     }
     if (checked && !item.section_id && item.available_sections.length === 1) {
       item.section_id = item.available_sections[0].id;
+    }
+    if (checked && !item.term) {
+      item.term = '1st Term';
     }
     this.refreshLocalValidationState();
     this.subjectPlan.set([...this.subjectPlan()]);
@@ -287,6 +293,9 @@ export class SubjectEvaluationPage {
     item.checked = status === 'credited' || status === 'selected';
     if (status !== 'selected') {
       item.section_id = null;
+      item.term = null;
+    } else if (!item.term) {
+      item.term = '1st Term';
     }
     this.refreshLocalValidationState();
     this.subjectPlan.set([...this.subjectPlan()]);
@@ -294,6 +303,12 @@ export class SubjectEvaluationPage {
 
   protected setSection(item: SubjectPlanItem, value: string): void {
     item.section_id = value ? Number(value) : null;
+    this.subjectPlan.set([...this.subjectPlan()]);
+    this.refreshLocalValidationState();
+  }
+
+  protected setTerm(item: SubjectPlanItem, value: string): void {
+    item.term = (value || null) as SubjectPlanItem['term'];
     this.subjectPlan.set([...this.subjectPlan()]);
     this.refreshLocalValidationState();
   }
@@ -315,6 +330,9 @@ export class SubjectEvaluationPage {
       item.status = 'selected';
       if (!item.section_id && item.available_sections.length === 1) {
         item.section_id = item.available_sections[0].id;
+      }
+      if (!item.term) {
+        item.term = '1st Term';
       }
     });
 
@@ -485,6 +503,7 @@ export class SubjectEvaluationPage {
         checked: item.checked,
         status: item.status,
         section_id: item.status === 'selected' ? item.section_id ?? null : null,
+        term: item.status === 'selected' ? item.term ?? null : null,
         room: item.room ?? null,
       })),
     };
@@ -499,6 +518,12 @@ export class SubjectEvaluationPage {
         enrollment.student_id === studentId
         && (!semester || enrollment.semester === semester)
         && (!schoolYear || enrollment.school_year === schoolYear))
+      .sort((a, b) => b.id - a.id)[0] ?? null;
+  }
+
+  private latestEnrollmentForStudent(studentId: number | null | undefined): Enrollment | null {
+    return this.enrollments()
+      .filter((enrollment) => enrollment.student_id === studentId)
       .sort((a, b) => b.id - a.id)[0] ?? null;
   }
 
@@ -547,6 +572,10 @@ export class SubjectEvaluationPage {
 
       if (item.status === 'selected' && !item.section_id) {
         issues.push(`Assign a section for ${item.subject_code} before finalizing enrollment.`);
+      }
+
+      if (item.status === 'selected' && !item.term) {
+        issues.push(`Assign a term for ${item.subject_code} before finalizing enrollment.`);
       }
     });
 

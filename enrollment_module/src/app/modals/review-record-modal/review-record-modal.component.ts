@@ -52,6 +52,14 @@ import { ModalShellComponent } from '../shared/modal-shell.component';
 
         <section class="summary-grid">
           <article>
+            <span>Obtained Subjects</span>
+            <strong>{{ obtainedSubjects(current) }}</strong>
+          </article>
+          <article>
+            <span>Obtained Units</span>
+            <strong>{{ obtainedUnits(current) }}</strong>
+          </article>
+          <article>
             <span>Completed Subjects</span>
             <strong>{{ current.academic_summary.completed_count }}</strong>
           </article>
@@ -62,6 +70,10 @@ import { ModalShellComponent } from '../shared/modal-shell.component';
           <article>
             <span>INC Subjects</span>
             <strong>{{ current.academic_summary.inc_count }}</strong>
+          </article>
+          <article>
+            <span>Dropped Subjects</span>
+            <strong>{{ current.academic_summary.dropped_count }}</strong>
           </article>
         </section>
 
@@ -339,6 +351,14 @@ export class ReviewRecordModalComponent {
 
   protected yearLabel(value: number | null | undefined): string {
     return ({ 1: '1st Year', 2: '2nd Year', 3: '3rd Year', 4: '4th Year' } as Record<number, string>)[value ?? 0] ?? 'Not set';
+  }
+
+  protected obtainedSubjects(profile: StudentProfile): number {
+    return profile.academic_records.completed_subjects.length;
+  }
+
+  protected obtainedUnits(profile: StudentProfile): number {
+    return profile.academic_records.completed_subjects.reduce((sum, record) => sum + Number(record.units ?? 0), 0);
   }
 
   protected trackRecord = (_: number, record: StudentAcademicRecord): number => record.subject_id;

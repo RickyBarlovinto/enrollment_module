@@ -102,6 +102,7 @@ import { SummaryModalComponent } from '../../modals/summary-modal/summary-modal.
                   <th>Type</th>
                   <th>Status</th>
                   <th>Units</th>
+                  <th>Dropped</th>
                   <th>Action</th>
                 </tr>
               </thead>
@@ -113,16 +114,23 @@ import { SummaryModalComponent } from '../../modals/summary-modal/summary-modal.
                   <td>{{ yearLevelLabel(student.year_level) }}</td>
                   <td>{{ displayStudentType(student.student_type) }}</td>
                   <td>
-                    <span class="pill" [class.valid]="student.status === 'enrolled' || student.status === 'active'" [class.warning]="student.status === 'pending'">
-                      {{ student.status }}
+                    <span class="pill" [class.valid]="recordStatus(student.id) === 'FINALIZED'" [class.warning]="recordStatus(student.id) === 'PENDING'">
+                      {{ recordStatus(student.id) }}
                     </span>
                   </td>
                   <td>{{ studentUnits(student.id) }}</td>
+                  <td>{{ droppedSubjectsCount(student.id) }}</td>
                   <td>
                     <div class="actions">
-                      <button type="button" class="secondary-button" (click)="openReviewModal(student)">Review Record</button>
-                      <button type="button" class="secondary-button" (click)="openSubjectModal(student)">Evaluate Subjects</button>
-                      <button type="button" class="primary-button" (click)="openSummaryModal(student)">Open Summary</button>
+                      <button type="button" class="secondary-button" (click)="openReviewModal(student)" [disabled]="rowActionLoading() === student.id">
+                        {{ rowActionLoading() === student.id && rowActionType() === 'review' ? 'Loading...' : 'Review Record' }}
+                      </button>
+                      <button type="button" class="secondary-button" (click)="openSubjectModal(student)" [disabled]="rowActionLoading() === student.id">
+                        {{ rowActionLoading() === student.id && rowActionType() === 'subjects' ? 'Loading...' : 'Evaluate Subjects' }}
+                      </button>
+                      <button type="button" class="primary-button" (click)="openSummaryModal(student)" [disabled]="rowActionLoading() === student.id">
+                        {{ rowActionLoading() === student.id && rowActionType() === 'summary' ? 'Loading...' : 'Open Summary' }}
+                      </button>
                     </div>
                   </td>
                 </tr>
@@ -473,6 +481,8 @@ export class EnrollmentRecordsPage {
   protected readonly profileLoading = signal(false);
   protected readonly evaluationLoading = signal(false);
   protected readonly workflowBusy = signal(false);
+  protected readonly rowActionLoading = signal<number | null>(null);
+  protected readonly rowActionType = signal<'review' | 'subjects' | 'summary' | null>(null);
   protected readonly modalError = signal('');
   protected readonly modalSuccess = signal('');
   protected readonly selectionMap = signal<Record<number, { selected: boolean; section_id: number | null }>>({});
@@ -542,7 +552,21 @@ export class EnrollmentRecordsPage {
     return this.latestEnrollment(studentId)?.total_units ?? 0;
   }
 
+  protected droppedSubjectsCount(studentId: number): number {
+    return this.enrollments()
+      .filter((enrollment) => enrollment.student_id === studentId)
+      .flatMap((enrollment) => enrollment.enrollment_subjects ?? [])
+      .filter((item) => item.status === 'dropped')
+      .length;
+  }
+
+  protected recordStatus(studentId: number): 'FINALIZED' | 'PENDING' {
+    return this.latestEnrollment(studentId)?.status === 'FINALIZED' ? 'FINALIZED' : 'PENDING';
+  }
+
   protected async openReviewModal(student: Student): Promise<void> {
+    this.rowActionLoading.set(student.id);
+    this.rowActionType.set('review');
     this.selectedStudent.set(student);
     this.activeModal.set('review');
     this.profile.set(null);
@@ -557,17 +581,27 @@ export class EnrollmentRecordsPage {
       this.modalError.set(apiErrorMessage(error, 'Unable to load the student profile right now.'));
     } finally {
       this.profileLoading.set(false);
+      this.rowActionLoading.set(null);
+      this.rowActionType.set(null);
     }
   }
 
   protected async openSubjectModal(student: Student): Promise<void> {
+    this.rowActionLoading.set(student.id);
+    this.rowActionType.set('subjects');
     this.activeModal.set('subjects');
     await this.prepareEvaluation(student);
+    this.rowActionLoading.set(null);
+    this.rowActionType.set(null);
   }
 
   protected async openSummaryModal(student: Student): Promise<void> {
+    this.rowActionLoading.set(student.id);
+    this.rowActionType.set('summary');
     this.activeModal.set('summary');
     await this.prepareEvaluation(student);
+    this.rowActionLoading.set(null);
+    this.rowActionType.set(null);
   }
 
   protected closeModal(): void {
@@ -575,6 +609,8 @@ export class EnrollmentRecordsPage {
     this.modalError.set('');
     this.modalSuccess.set('');
     this.workflowBusy.set(false);
+    this.rowActionLoading.set(null);
+    this.rowActionType.set(null);
   }
 
   protected async reloadEvaluation(): Promise<void> {
@@ -759,6 +795,8 @@ export class EnrollmentRecordsPage {
       this.modalError.set(apiErrorMessage(error, 'Unable to load evaluation data right now.'));
     } finally {
       this.evaluationLoading.set(false);
+      this.rowActionLoading.set(null);
+      this.rowActionType.set(null);
     }
   }
 

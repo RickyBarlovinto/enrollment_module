@@ -97,6 +97,7 @@ import { ModalShellComponent } from '../shared/modal-shell.component';
                 <th>Section</th>
                 <th>Credits</th>
                 <th>Status</th>
+                <th>Term</th>
                 <th>Validity</th>
               </tr>
             </thead>
@@ -135,6 +136,17 @@ import { ModalShellComponent } from '../shared/modal-shell.component';
                     <option value="selected">Enrolled</option>
                     <option value="not_credited">Not Credited</option>
                     <option value="dropped">Dropped</option>
+                  </select>
+                </td>
+                <td>
+                  <select
+                    [value]="item.term ?? ''"
+                    [disabled]="loading || locked || item.status !== 'selected'"
+                    (change)="setTerm.emit({ item, value: $any($event.target).value })"
+                  >
+                    <option value="">Select term</option>
+                    <option value="1st Term">1st Term</option>
+                    <option value="2nd Term">2nd Term</option>
                   </select>
                 </td>
                 <td>
@@ -218,6 +230,7 @@ export class SubjectChecklistModalComponent {
   @Output() readonly toggleSubject = new EventEmitter<{ item: SubjectPlanItem; checked: boolean }>();
   @Output() readonly setStatus = new EventEmitter<{ item: SubjectPlanItem; status: SubjectPlanItem['status'] }>();
   @Output() readonly setSection = new EventEmitter<{ item: SubjectPlanItem; value: string }>();
+  @Output() readonly setTerm = new EventEmitter<{ item: SubjectPlanItem; value: string }>();
 
   protected courseName(student: Student): string {
     return this.courses.find((course) => course.id === student.course_id)?.course_name ?? 'Unassigned';
