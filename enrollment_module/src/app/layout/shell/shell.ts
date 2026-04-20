@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
@@ -10,8 +10,21 @@ import { ConfirmationDialogComponent } from '../../shared/confirmation-dialog.co
   selector: 'app-shell',
   imports: [CommonModule, RouterLink, RouterLinkActive, RouterOutlet, ConfirmationDialogComponent],
   template: `
-    <div class="shell" [class.shell-collapsed]="collapsed()">
-      <aside class="sidebar">
+    <div
+      class="shell"
+      [class.shell-collapsed]="collapsed()"
+      [class.shell-mobile]="isMobileViewport()"
+      [class.shell-mobile-nav-open]="isMobileViewport() && mobileNavOpen()"
+    >
+      <button
+        *ngIf="isMobileViewport() && mobileNavOpen()"
+        class="mobile-overlay"
+        type="button"
+        aria-label="Close navigation menu"
+        (click)="closeMobileNav()"
+      ></button>
+
+      <aside class="sidebar" [attr.aria-hidden]="isMobileViewport() && !mobileNavOpen()">
         <div class="brand">
           <div class="brand-mark">
             <img src="assets/icons/aces_logo.png" alt="ACES Tagum College Inc logo" />
@@ -23,8 +36,8 @@ import { ConfirmationDialogComponent } from '../../shared/confirmation-dialog.co
         </div>
 
         <button class="toggle-button" type="button" (click)="toggleSidebar()">
-          <span>{{ collapsed() ? '>>' : '<<' }}</span>
-          <span *ngIf="!collapsed()">Collapse</span>
+          <span>{{ isMobileViewport() ? '×' : (collapsed() ? '>>' : '<<') }}</span>
+          <span *ngIf="!collapsed()">{{ isMobileViewport() ? 'Close' : 'Collapse' }}</span>
         </button>
 
         <nav class="menu">
@@ -34,6 +47,7 @@ import { ConfirmationDialogComponent } from '../../shared/confirmation-dialog.co
             [routerLink]="item.route"
             routerLinkActive="is-active"
             [routerLinkActiveOptions]="{ exact: true }"
+            (click)="handleMenuItemClick()"
           >
             <span class="menu-icon">
               <img [src]="item.icon" [alt]="item.label" />
@@ -45,6 +59,12 @@ import { ConfirmationDialogComponent } from '../../shared/confirmation-dialog.co
 
       <main class="content-area">
         <header class="topbar">
+          <button class="mobile-menu-button" type="button" (click)="openMobileNav()" aria-label="Open navigation menu">
+            <span></span>
+            <span></span>
+            <span></span>
+          </button>
+
           <div class="topbar-copy">
             <p class="eyebrow">ACES Tagum College Inc</p>
             <h1>Student Evaluation, Subject Loading, and Enrollment Summary</h1>
@@ -102,6 +122,10 @@ import { ConfirmationDialogComponent } from '../../shared/confirmation-dialog.co
     }
 
     .shell.shell-collapsed {
+    }
+
+    .mobile-overlay {
+      display: none;
     }
 
     .sidebar {
@@ -269,6 +293,29 @@ import { ConfirmationDialogComponent } from '../../shared/confirmation-dialog.co
       padding: 1.5rem 1.75rem;
     }
 
+    .mobile-menu-button {
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      gap: 0.28rem;
+      width: 3rem;
+      min-width: 3rem;
+      height: 3rem;
+      border: 0;
+      border-radius: 16px;
+      background: rgba(120, 228, 255, 0.18);
+      box-shadow: inset 0 0 0 1px rgba(111, 217, 247, 0.22);
+    }
+
+    .mobile-menu-button span {
+      display: block;
+      width: 1.25rem;
+      height: 2px;
+      margin-inline: auto;
+      border-radius: 999px;
+      background: #14395a;
+    }
+
     .topbar h1 {
       margin: 0.35rem 0 0;
       font-size: clamp(1.5rem, 3vw, 2.3rem);
@@ -333,30 +380,118 @@ import { ConfirmationDialogComponent } from '../../shared/confirmation-dialog.co
     }
 
     @media (max-width: 960px) {
-      .shell,
-      .shell.shell-collapsed {
+      .sidebar {
+        width: min(86vw, 320px);
+        transform: translateX(calc(-100% - 1rem));
+        transition: transform 220ms ease, width 220ms ease;
       }
 
-      .sidebar {
-        position: static;
-        width: auto;
-        top: 0;
-        z-index: 5;
+      .shell.shell-mobile-nav-open .sidebar,
+      .shell.shell-collapsed.shell-mobile-nav-open .sidebar {
+        transform: translateX(0);
+      }
+
+      .mobile-overlay {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        border: 0;
+        background: rgba(7, 24, 40, 0.28);
+        backdrop-filter: blur(3px);
       }
 
       .content-area,
       .shell.shell-collapsed .content-area {
         margin-left: 0;
+        padding: 1rem;
       }
 
       .topbar {
         align-items: flex-start;
-        flex-direction: column;
+        flex-wrap: wrap;
+        padding: 1.15rem;
+      }
+
+      .mobile-menu-button {
+        display: inline-flex;
       }
 
       .menu {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: 1fr;
+      }
+
+      .page-frame {
+        padding: 1rem;
+      }
+
+      .topbar-copy {
+        flex: 1 1 100%;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .topbar-actions {
+        width: 100%;
+        justify-content: stretch;
+      }
+
+      .profile-chip,
+      .logout-button {
+        width: 100%;
+      }
+
+      .profile-chip {
+        justify-content: flex-start;
+      }
+    }
+
+    :host-context(body.printing-reports) .sidebar,
+    :host-context(body.printing-reports) .topbar {
+      display: none !important;
+    }
+
+    :host-context(body.printing-reports) .content-area,
+    :host-context(body.printing-reports) .shell.shell-collapsed .content-area {
+      margin-left: 0 !important;
+      padding: 0 !important;
+      min-height: auto;
+    }
+
+    :host-context(body.printing-reports) .page-frame {
+      padding: 0 !important;
+      border: 0 !important;
+      box-shadow: none !important;
+      background: transparent !important;
+      border-radius: 0 !important;
+      backdrop-filter: none !important;
+    }
+
+    :host-context(body.printing-reports) .shell::before,
+    :host-context(body.printing-reports) .shell::after {
+      display: none !important;
+    }
+
+    @media print {
+      .mobile-overlay,
+      .mobile-menu-button,
+      .sidebar,
+      .topbar {
+        display: none !important;
+      }
+
+      .content-area,
+      .shell.shell-collapsed .content-area {
+        margin-left: 0 !important;
+        padding: 0 !important;
+      }
+
+      .page-frame {
+        padding: 0 !important;
+        border: 0 !important;
+        box-shadow: none !important;
+        background: transparent !important;
       }
     }
   `,
@@ -366,21 +501,60 @@ export class Shell {
   private readonly router = inject(Router);
 
   protected readonly collapsed = signal(false);
+  protected readonly mobileNavOpen = signal(false);
+  protected readonly isMobileViewport = signal(typeof window !== 'undefined' ? window.innerWidth <= 960 : false);
   protected readonly currentUser = computed(() => this.authService.session()?.user ?? null);
   protected readonly menuItems = [
-    { route: '/dashboard', label: 'Dashboard', icon: '/icons/dashboard.png' },
-    { route: '/students', label: 'Student Evaluation', icon: '/icons/enrollment.png' },
-    { route: '/subjects', label: 'Subject Evaluation', icon: '/icons/subjects.png' },
-    { route: '/summary', label: 'Enrollment Summary', icon: '/icons/report.png' },
-    { route: '/reports', label: 'Reports', icon: '/icons/report.png' },
+    { route: '/dashboard', label: 'Dashboard', icon: 'assets/icons/dashboard.png' },
+    { route: '/students', label: 'Student Evaluation', icon: 'assets/icons/enrollment.png' },
+    { route: '/subjects', label: 'Subject Evaluation', icon: 'assets/icons/subjects.png' },
+    { route: '/summary', label: 'Enrollment Summary', icon: 'assets/icons/report.png' },
+    { route: '/reports', label: 'Reports', icon: 'assets/icons/report.png' },
   ];
 
+  constructor() {
+    this.syncViewportState();
+  }
+
+  @HostListener('window:resize')
+  protected onWindowResize(): void {
+    this.syncViewportState();
+  }
+
   protected toggleSidebar(): void {
+    if (this.isMobileViewport()) {
+      this.mobileNavOpen.update((value) => !value);
+      return;
+    }
+
     this.collapsed.update((value) => !value);
+  }
+
+  protected openMobileNav(): void {
+    this.mobileNavOpen.set(true);
+  }
+
+  protected closeMobileNav(): void {
+    this.mobileNavOpen.set(false);
+  }
+
+  protected handleMenuItemClick(): void {
+    if (this.isMobileViewport()) {
+      this.closeMobileNav();
+    }
   }
 
   protected async logout(): Promise<void> {
     await firstValueFrom(this.authService.logout());
     await this.router.navigateByUrl('/login');
+  }
+
+  private syncViewportState(): void {
+    const isMobile = typeof window !== 'undefined' && window.innerWidth <= 960;
+    this.isMobileViewport.set(isMobile);
+
+    if (!isMobile) {
+      this.mobileNavOpen.set(false);
+    }
   }
 }

@@ -143,6 +143,19 @@ import { ReportsOverview } from '../../core/models';
     th { color:#55728f; font-size:.82rem; text-transform:uppercase; letter-spacing:.05em; }
     .feedback.error { color:#9f2436; background:#ffe8ec; padding:.9rem 1rem; border-radius:14px; margin:0; }
     @media (max-width: 900px) { .report-grid { grid-template-columns:1fr; } }
+    @media print {
+      .section-heading .print-button { display:none !important; }
+      .page-section { gap: 1rem; }
+      .panel, .stat-card {
+        border: 1px solid #d8e4ee;
+        box-shadow: none;
+        background: #fff;
+        break-inside: avoid;
+      }
+      .table-wrap { overflow: visible; }
+      table { font-size: 11px; }
+      th, td { padding: .45rem .35rem; }
+    }
   `,
 })
 export class ReportsPage {
@@ -172,7 +185,21 @@ export class ReportsPage {
   }
 
   protected printReports(): void {
+    document.body.classList.add('printing-reports');
+
+    const cleanup = () => {
+      document.body.classList.remove('printing-reports');
+      window.removeEventListener('afterprint', cleanup);
+    };
+
+    window.addEventListener('afterprint', cleanup, { once: true });
     window.print();
+
+    window.setTimeout(() => {
+      if (document.body.classList.contains('printing-reports')) {
+        cleanup();
+      }
+    }, 1000);
   }
 
   protected yearLevelLabel(value?: number | null): string {

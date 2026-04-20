@@ -11,7 +11,8 @@ import { StudentEvaluationPage } from './pages/student-evaluation-page/student-e
 import { SubjectEvaluationPage } from './pages/subject-evaluation-page/subject-evaluation-page';
 
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', component: LandingPage },
+  { path: '', pathMatch: 'full', redirectTo: 'login' },
+  { path: 'apply', component: LandingPage },
   { path: 'login', component: LoginPage, canActivate: [guestGuard] },
   {
     path: '',
@@ -28,5 +29,5 @@ export const routes: Routes = [
       { path: 'reports', component: ReportsPage },
     ],
   },
-  { path: '**', redirectTo: '' },
+  { path: '**', redirectTo: 'login' },
 ];
